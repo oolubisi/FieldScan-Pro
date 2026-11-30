@@ -23,6 +23,33 @@
   const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
   const SCOPE = "https://www.googleapis.com/auth/drive";
   const DEFAULT_FOLDER = "FieldScanPro Sync";
+  const TOKEN_TIMEOUT_MS = 20000, API_TIMEOUT_MS = 90000;
+
+  /**
+   * fetch with a deadline. On a weak field signal a request often neither succeeds nor fails -- it just hangs -- and
+   * anything waiting on it (the Home screen, the sync chip, the next sync) would wait forever. The whole response,
+   * body included, is read inside the deadline; past it the request is cancelled and reported as a network problem.
+   */
+  async function fetchTimed(doFetch, url, init, ms) {
+    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        if (ctl) { try { ctl.abort(); } catch (e) { /* already done */ } }
+        const e = new Error("No answer from Google (weak or no signal). It will try again later."); e.name = "NetworkError"; reject(e);
+      }, ms);
+    });
+    try {
+      return await Promise.race([deadline, (async () => {
+        let res;
+        try { res = await doFetch(url, { ...(init || {}), ...(ctl ? { signal: ctl.signal } : {}) }); }
+        catch (e) { const n = new Error(`Could not reach Google (${e.message || e}).`); n.name = "NetworkError"; throw n; }
+        if (typeof Response === "undefined" || typeof res.arrayBuffer !== "function") return res;
+        const body = await res.arrayBuffer();
+        return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+      })()]);
+    } finally { clearTimeout(timer); }
+  }
 
   const b64url = (bytes) => {
     let s = ""; bytes.forEach((b) => { s += String.fromCharCode(b); });
@@ -41,7 +68,7 @@
   /**
    * Sign-in and tokens. `kv` is the app's small key/value store; `fetchImpl`, `cryptoImpl` and `now` can be replaced for tests.
    */
-  function createDriveAuth({ kv, fetchImpl, cryptoImpl, now, redirectUri }) {
+  function createDriveAuth({ kv, fetchImpl, cryptoImpl, now, redirectUri, timeoutMs }) {
     const doFetch = (...a) => (fetchImpl || fetch)(...a);
     const cr = cryptoImpl || (typeof crypto !== "undefined" ? crypto : null);
     const clock = now || (() => Date.now());
@@ -87,7 +114,7 @@
     }
 
     async function tokenCall(body) {
-      const res = await doFetch(TOKEN_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form(body) });
+      const res = await fetchTimed(doFetch, TOKEN_URL, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form(body) }, timeoutMs || TOKEN_TIMEOUT_MS);
       let json = {};
       try { json = await res.json(); } catch (e) { /* not JSON */ }
       return { ok: res.ok, status: res.status, json };
@@ -151,13 +178,13 @@
    * A Drive folder that behaves like the folder handle foldersync.js expects: entries(), getFileHandle(), removeEntry(),
    * queryPermission(), requestPermission(). `onNeedSignIn` is called if Google must be visited again (it navigates away).
    */
-  function createDriveFolder({ auth, fetchImpl, onNeedSignIn }) {
+  function createDriveFolder({ auth, fetchImpl, onNeedSignIn, timeoutMs }) {
     const doFetch = (...a) => (fetchImpl || fetch)(...a);
     let folderId = null, folderName = DEFAULT_FOLDER;
 
     async function call(url, init, what) {
       const token = await auth.getToken();
-      const res = await doFetch(url, { ...(init || {}), headers: { ...((init && init.headers) || {}), Authorization: `Bearer ${token}` } });
+      const res = await fetchTimed(doFetch, url, { ...(init || {}), headers: { ...((init && init.headers) || {}), Authorization: `Bearer ${token}` } }, timeoutMs || API_TIMEOUT_MS);
       if (!res.ok) throw driveError(res, what);
       return res;
     }

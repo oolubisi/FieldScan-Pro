@@ -83,8 +83,11 @@
     }
 
     /** state: none | granted | prompt | denied | error */
-    async function status() {
+    /** `quick`: only what is saved on the phone (last sync time and summary). It never touches the network or the folder,
+     * so a screen that only shows "Last synced ..." can't be held up by a weak signal. */
+    async function status(opts) {
       const meta = await loadMeta();
+      if (opts && opts.quick) return { state: "unknown", lastSync: meta.lastSync, lastSummary: meta.lastSummary };
       let handle = null;
       try { handle = await store.get(); } catch (e) { handle = null; }
       if (!handle) return { state: "none", lastSync: meta.lastSync, lastSummary: meta.lastSummary };

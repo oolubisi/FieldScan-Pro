@@ -74,7 +74,7 @@ async function renderHomeScreen() {
   const now = new Date();
   try { if (navigator.setAppBadge) (m.overdue + m.dueToday) ? navigator.setAppBadge(m.overdue + m.dueToday) : navigator.clearAppBadge(); } catch (e) { /* not supported */ }
   let lastSync = null;
-  try { if (fsp.folder) lastSync = (await fsp.folder.status()).lastSync || null; } catch (e) { /* no folder */ }
+  try { if (fsp.folder) lastSync = (await fsp.folder.status({ quick: true })).lastSync || null; /* quick: never waits on the network */ } catch (e) { /* no folder */ }
   const alerts = [
     m.conflicts ? `<a class="alert" style="--c:var(--bad)" href="#/conflicts">⚠️ <span>${m.conflicts} record${m.conflicts === 1 ? "" : "s"} changed on both phone and desktop. Tap to decide.</span></a>` : "",
     m.overdue ? `<a class="alert" style="--c:var(--bad)" href="#/tasks" data-overdue>⏰ <span>${m.overdue} task${m.overdue === 1 ? " is" : "s are"} overdue.</span></a>` : "",

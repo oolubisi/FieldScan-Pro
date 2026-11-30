@@ -144,6 +144,16 @@ const photoIs = (a) => a.$$(".ph-item");
   a.$("#srBox").value = "tiling"; a.event(a.$("#srBox"), "input");
   check(a.$("#srOut .row").getAttribute("href").startsWith("#/takeoff/"), "finds a take-off card");
   check(a.errors.length === 0, "no script errors: " + a.errors.join("; "));
+  // weak field signal: the folder's full status (which asks Google to renew the sign-in) never answers; Home must not wait on it
+  {
+    const real = a.w.fsp.folder.status;
+    a.w.fsp.folder.status = (opts) => (opts && opts.quick ? real(opts) : new Promise(() => {}));
+    a.w.location.hash = "#/tasks"; await a.waitFor(() => a.text("#main h2") === "Tasks", "tasks");
+    a.$("#main").innerHTML = "";
+    a.w.location.hash = "#/home";
+    await a.waitFor(() => a.$(".hero"), "Home to show even though Google never answers");
+    a.w.fsp.folder.status = real;
+  }
   console.log("Confirmed: tiles, ring, projects, activity, alerts, theme");
   console.log("\n✅ ALL HOME SCREEN TESTS PASSED");
 })().catch((e) => { console.error(e.message); process.exit(1); });

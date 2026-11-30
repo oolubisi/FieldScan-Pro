@@ -7,7 +7,7 @@
  * a mix of old and new files, and a half-finished update changes nothing.
  * Files are cache-first and fully offline once installed.
  */
-const BUILD = "f2e5a79b0ec4";
+const BUILD = "2f848e404a10";
 const CACHE = "fsp-shell-" + BUILD;
 
 // Strictly JSON (double quotes, no comments): tools/stamp.js and the tests read this list.
@@ -123,16 +123,26 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(respond(req));
 });
 
+// When something isn't cached and the network has to be used, a weak signal must not leave the screen blank for minutes.
+const NETWORK_FALLBACK_MS = 12000;
+function fetchWithin(req, ms) {
+  let timer;
+  return Promise.race([
+    fetch(req),
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("timed out")), ms); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
 async function respond(req) {
   const cache = await caches.open(CACHE);
   if (req.mode === "navigate") {
     const shell = await cache.match(SHELL);
     if (shell) return shell;
-    try { return await fetch(req); } catch (e) { return offlineResponse(); }
+    try { return await fetchWithin(req, NETWORK_FALLBACK_MS); } catch (e) { return offlineResponse(); }
   }
   const hit = await cache.match(req);
   if (hit) return hit;
-  try { return await fetch(req); } catch (e) { return new Response("", { status: 504, statusText: "Offline" }); }
+  try { return await fetchWithin(req, NETWORK_FALLBACK_MS); } catch (e) { return new Response("", { status: 504, statusText: "Offline" }); }
 }
 
 function offlineResponse() {

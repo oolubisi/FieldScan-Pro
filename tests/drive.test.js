@@ -211,6 +211,21 @@ async function signIn(g, a) {
     console.log("Confirmed: disconnect");
   }
 
+  section("Weak signal: Google never answers");
+  {
+    const g = fakeGoogle(), a = await setup(g);
+    const b = await signIn(g, a); await a.auth.completeFromQuery(`?code=${b.code}&state=${b.state}`);
+    const hang = () => new Promise(() => {}); // the request neither succeeds nor fails, as on a weak field signal
+    const auth = D.createDriveAuth({ kv: { get: a.db.kvGet, set: a.db.kvSet }, fetchImpl: hang, cryptoImpl: nodeCrypto.webcrypto, redirectUri: () => REDIRECT, timeoutMs: 60 });
+    const handle = D.createDriveFolder({ auth, fetchImpl: hang, timeoutMs: 60 });
+    const t0 = Date.now();
+    let err = null;
+    try { await auth.getToken(); } catch (e) { err = e; }
+    check(err && err.name === "NetworkError" && Date.now() - t0 < 2000, "renewing the sign-in gives up after the deadline instead of hanging: " + (err && err.message));
+    check(await handle.queryPermission() === "granted", "the permission check still answers (and does not throw away the sign-in)");
+    check((await auth.status()).connected, "the phone stays connected to Drive");
+  }
+
   console.log("\n✅ ALL GOOGLE DRIVE TESTS PASSED");
   process.exit(0);
 })().catch((e) => { console.error(e.message); process.exit(1); });
