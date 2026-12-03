@@ -21,7 +21,7 @@ function rpPhotos(list, stages) {
 function rpSnagsHtml(project, snags, allPhotos) {
   const open = snags.filter((s) => s.data.status !== "Completed").length;
   return `<h1>Snag Report</h1><h2>${rpEsc(project ? project.displayNumber + " — " + project.clientName : "Project")}</h2>
-    <table class="rp-meta"><tr><td>Date</td><td>${rpEsc(new Date().toISOString().slice(0, 10))}</td></tr><tr><td>Open</td><td>${open}</td></tr><tr><td>Completed</td><td>${snags.length - open}</td></tr></table>
+    <table class="rp-meta"><tr><td>Date</td><td>${rpEsc(tsToday())}</td></tr><tr><td>Open</td><td>${open}</td></tr><tr><td>Completed</td><td>${snags.length - open}</td></tr></table>
     ${snags.map((s, i) => {
       const d = s.data, done = d.status === "Completed";
       const photos = allPhotos.filter((ph) => ph.data.parentId === s.id).sort((a, b) => String(a.data.takenAt).localeCompare(String(b.data.takenAt)));

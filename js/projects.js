@@ -12,7 +12,7 @@ const PJ_STAGES = ["Before", "During", "After"];
 const PJ_TABS = [["progress", "Progress"], ["snags", "Snags"], ["photos", "Photos"], ["payments", "Payments"], ["tasks", "Tasks"], ["inspections", "Inspections"], ["takeoff", "Take-off"], ["diary", "Diary"]];
 const PJ_PHOTO_PARENTS = ["progress", "snag", "task", "inspection", "diary", "takeoff"];
 
-const pjToday = () => new Date().toISOString().slice(0, 10);
+const pjToday = () => tsToday(); // local date, not UTC
 const pjClamp = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
 let pjHandedOpen = false; // collapsed by default, same as the desktop's project list
 

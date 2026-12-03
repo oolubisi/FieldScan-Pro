@@ -245,7 +245,7 @@ async function renderTakeoffCard(groupId, cardId) {
     main.innerHTML = `${toBackLink("#/takeoff/" + groupId, group.data.name || "Group")}<div class="card"><h3>Needs your decision</h3><p class="muted">This take-off was changed on both the phone and the desktop. Choose which version to keep before editing it.</p><a class="btn block" href="#/conflicts">Decide now</a></div>`;
     return;
   }
-  const d = card ? card.data : { title: "", notes: "", date: new Date().toISOString().slice(0, 10), lineItems: [] };
+  const d = card ? card.data : { title: "", notes: "", date: tsToday(), lineItems: [] };
   const lines = d.lineItems && d.lineItems.length ? d.lineItems : [];
 
   main.innerHTML = `

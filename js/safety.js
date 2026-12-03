@@ -40,7 +40,7 @@ async function bkRestore(obj) {
 }
 
 function bkDownload(obj) {
-  const name = `fieldscanpro-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `fieldscanpro-backup-${tsToday()}.json`;
   return FSPSync.browserDownload(name, JSON.stringify(obj), "application/json").then(() => name);
 }
 

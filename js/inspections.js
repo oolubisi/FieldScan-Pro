@@ -15,7 +15,7 @@ async function inLoad() {
   return { projects, items, companies, conflicts, conflicted: new Set(conflicts.map((c) => c.id)) };
 }
 
-const inToday = () => new Date().toISOString().slice(0, 10);
+const inToday = () => tsToday(); // local date (toISOString is UTC: yesterday between midnight and 1 a.m. in Lagos)
 function inLastInspector(set) {
   try {
     if (set !== undefined) { if (set) localStorage.setItem("fsp-last-inspector", set); return set; }
