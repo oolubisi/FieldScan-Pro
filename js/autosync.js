@@ -52,13 +52,16 @@ function createAutoSync({ syncNow, enabled, visible, now, onResult, intervalMs }
  * Chrome forgets the folder permission between visits and only lets it be asked for with a tap. So instead of a red
  * message that disappears, a calm bar stays until the person taps it; that tap is the gesture Chrome needs.
  */
-function asAllowBar(show) {
+function asAllowBar(show, drive) {
   let bar = document.getElementById("allowBar");
   if (!show) { if (bar) bar.remove(); return; }
   if (bar) return;
   bar = document.createElement("button");
   bar.id = "allowBar"; bar.type = "button"; bar.className = "allow-bar";
-  bar.innerHTML = `<b>Sync is waiting</b><span>Tap here, then choose <b>Allow</b> so this phone can sync.</span>`;
+  // Google Drive never needs "Allow"; when it stops, it is because Google wants the sign-in again.
+  bar.innerHTML = drive
+    ? `<b>Sync is waiting</b><span>Google Drive needs you to sign in again. Tap here to sign in.</span>`
+    : `<b>Sync is waiting</b><span>Tap here, then choose <b>Allow</b> so this phone can sync.</span>`;
   bar.onclick = async () => {
     bar.disabled = true;
     let r;
@@ -81,7 +84,7 @@ function startAutoSync() {
       const got = r && r.ok ? (r.applied || 0) : 0;
       if (got) showStatus(`Auto-sync: ${got} update${got === 1 ? "" : "s"} received.`);
       if (r && r.ok) asAllowBar(false);
-      else if (r && !r.ok && r.code === "permission") asAllowBar(true);
+      else if (r && !r.ok && r.code === "permission") asAllowBar(true, !!(fsp.driveFolder && fsp.folder === fsp.driveFolder));
       if ((got && /^#\/(home|sync)?$/.test(location.hash)) || (r && r.ok && /^#\/(home)?$/.test(location.hash))) navigate(); // refresh screens with nothing being typed
     },
   });

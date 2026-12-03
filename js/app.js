@@ -376,6 +376,7 @@ async function renderSyncScreen() {
   if (syncBtn) syncBtn.onclick = async (ev) => {
     await withBusy(ev.currentTarget, async () => {
       const r = await fsp.folder.syncNow();
+      if (r && r.ok && typeof asAllowBar === "function") asAllowBar(false); // a sync that worked: nothing is waiting any more
       await renderSyncScreen();
       scRefresh();
       const lines = r.ok ? r.lines.concat(r.problems.map((p) => `${p.file}: ${p.reason}`)) : [r.error];

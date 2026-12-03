@@ -48,5 +48,8 @@ console.log("=== Automatic sync ===");
   check(tapped === 1 && !w.document.getElementById("allowBar"), "tapping it syncs (with the tap Chrome needs) and clears the bar");
   w.asAllowBar(true); w.asAllowBar(false);
   check(!w.document.getElementById("allowBar"), "it can be cleared when sync works again");
+  w.asAllowBar(true, true);
+  check(/sign in again/.test(w.document.getElementById("allowBar").textContent) && !/Allow/.test(w.document.getElementById("allowBar").textContent), "with Google Drive the bar asks to sign in again, not to choose Allow");
+  w.asAllowBar(false);
   console.log("\n✅ ALL AUTO SYNC TESTS PASSED");
 })();
